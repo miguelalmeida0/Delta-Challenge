@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f5f4ee;
+  --color-surface: #fffef9;
+  --color-subdued: #ebece4;
+  --color-foreground: #202b25;
+  --color-secondary: #4b5b51;
+  --color-muted: #637066;
+  --color-inverse: #fffef9;
+  --color-accent: #214f3a;
+  --color-accent-hover: #183d2c;
+  --color-disabled: #d7dcd4;
+  --color-supported: #22573a;
+  --color-supported-bg: #e5eee3;
+  --color-uncertain: #6b581e;
+  --color-uncertain-bg: #f4edcf;
+  --color-contradicted: #8e3f32;
+  --color-contradicted-bg: #f6e5df;
+  --color-degraded: #705222;
+  --color-degraded-bg: #f4ecd8;
+  --color-subtle: #d7dcd2;
+  --color-strong: #9da99c;
+  --color-focus: #286749;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-label: 0.75rem;
+  --text-section: 1.5rem;
+  --text-page: 3.75rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 1rem;
+  --spacing-control: 3rem;
+  --container-content: 72rem;
+  --shadow-panel: 0 4px 24px #202b2506;
+  --default-transition-duration: 150ms;
+}
+@layer base {
+  body { @apply bg-canvas text-foreground font-sans antialiased; }
+  button, summary, select { @apply cursor-pointer; }
+  ::selection { @apply bg-supported-bg text-supported; }
+}

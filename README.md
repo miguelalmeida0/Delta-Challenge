@@ -1,0 +1,132 @@
+# Ava Network Search
+
+A local, evidence-led search tool for the four supplied synthetic networks. Enter a request, inspect candidate evidence and uncertainty, and compare the members who have a recorded connection.
+
+**Two execution modes are available.** Without a key, the app runs entirely locally and labels its results “Limited search — semantic assessment unavailable.” With an explicitly enabled OpenAI key, it interprets and assesses criteria using a bounded model adapter. The live provider path has not yet been verified; contract and failure tests use simulated responses. No confirmed matches are claimed by the local keyword fallback.
+
+## Run locally
+
+Requires Node.js 22.12+ and npm. The implementation was verified using Node 26.0.0. No database or external service is required for local mode.
+
+```bash
+npm ci
+```
+
+The private review ZIP includes `data/raw/` and `data/network.json`, so it is ready to run after installing dependencies. For a code-only checkout, extract the assessment ZIP you already possess and import it:
+
+```bash
+mkdir -p data/raw
+unzip /path/to/delta_build_challenge_data.zip -d data/raw
+npm run import
+```
+
+Alternatively, `npm run import -- /path/to/extracted-data` reads that directory. Import reads the connections and messages from all four exports, Tom’s contacts and the enrichment JSONL. Owner Profile/Positions files remain in the private source pack; member identities are fixed in the app, and owner employment is not used to invent candidate qualifications or routes.
+
+```bash
+npm run dev
+```
+
+Open **http://127.0.0.1:3000**. The server binds to loopback. Restart after importing different data: the normalized dataset and search index are cached for the process lifetime.
+
+For a production build, stop the development server before starting on the same port:
+
+```bash
+npm run build
+npm start
+```
+
+## Test both execution modes
+
+### Local mode: no credential, no model traffic
+
+This is the default. Type a request or select any of the six examples. Results include keyword excerpts, provisional criteria, unknowns, deterministic contradictions, source references and independently ranked routes. The fallback does not claim semantic equivalence, full criteria assessment or verified availability.
+
+### Optional semantic mode
+
+Only enable this if you have permission to send selected synthetic profile/contact evidence to OpenAI. Raw message bodies, phone numbers, emails and the full corpus are not sent to the model. The adapter sends the query, up to 40 retrieved candidates and their searchable profile/contact fields. Credentials remain server-side.
+
+```bash
+cp .env.example .env.local
+```
+
+Edit `.env.local` locally:
+
+```dotenv
+AVA_ENABLE_AI=true
+OPENAI_API_KEY=your-own-key
+OPENAI_MODEL=gpt-4.1-mini
+```
+
+Restart the app. A successful response says criteria were interpreted and assessed, and separates confirmed from partial matches. Missing credentials, provider failure, a 25-second call timeout or invalid output produce the labelled fallback. There is one interpretation call and at most five assessment batches, with two batches in flight. Responses have a token cap; there are no automatic paid retries. “Retry search” is an explicit user action.
+
+Set `AVA_ENABLE_AI=false` and restart to return to local mode. The CLI evaluator also reads `.env.local`; existing process environment variables take precedence. Evaluators can save the two modes separately:
+
+```bash
+AVA_ENABLE_AI=false npm run evaluate -- output/evaluation/local
+npm run evaluate -- output/evaluation/semantic
+```
+
+The second command requires semantic configuration. Check each output’s `execution.mode`; a failed model run must not be reported as semantic success. A valid citation is necessary but does not prove entailment: the model prompt, deterministic vetoes and source review all contribute, and ambiguous semantic conclusions can still require human review.
+
+## Evaluation and recorded outputs
+
+```bash
+npm run evaluate
+npm run evaluate:review
+```
+
+`output/evaluation/query-1.json` through `query-6.json` contain the actual six runs. `results.json` combines them; `results.md` contains the human-readable summary; `metrics.json` contains measured reviewed-subset coverage and strict precision. `INITIAL-REVIEW.md` records the initial results-first inspection. These private derived outputs are included in the review ZIP and excluded from Git along with the supplied dataset.
+
+The evaluator and HTTP endpoint both use `createSearch` through `getSearch`. There is no separate evaluation search implementation or name-based answer selection. `evaluation/relevance.json` is a small manual relevance set used **only for measurement**, not retrieval or ranking. Its IDs refer to the supplied dataset, so those metrics are not meaningful for a different import.
+
+The recorded run is degraded. The reviewed sets establish fewer than three fully qualified people per query; the 0.8 precision@3 target is **not claimed as achieved**. All reviewed conditional leads were retrieved, but this is not corpus-wide recall. Strict keyword precision and retrieval coverage are reported separately for each query. Conditional leads include unrecorded willingness, future availability, conflicting employment and uncertain funding-company linkage.
+
+## Checks
+
+```bash
+npm test
+npm run typecheck
+npm run build
+npx playwright install chromium
+# With the app running in another terminal:
+npm run test:browser
+```
+
+An installed Google Chrome can also be used: `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. Browser checks expect the saved local-mode six-query outputs and local mode in the running app. See `VERIFICATION.md` for the actual recorded commands, results and gaps. Provider mocks verify contracts, not live model quality.
+
+## Module map
+
+| Area | Responsibility |
+|---|---|
+| `src/domain/` | Shared contracts, examples, date precision and deterministic support vetoes |
+| `src/server/ingestion/` | CSV/JSONL reading, normalized facts, provenance and diagnostics |
+| `src/server/identity/` | Conservative URL and unambiguous-email reconciliation |
+| `src/server/search/` | Interpretation, indexed retrieval, source signals, ordering and orchestration |
+| `src/server/relationships/` | Context, reciprocity, recency and sustained-interaction route scoring |
+| `src/server/ai/` | Opt-in provider adapter, structured validation and bounded calls |
+| `src/features/search/` | Search form, examples, cancellation and response sequencing |
+| `src/features/results/` | Fit, uncertainty, route alternatives and evidence disclosure |
+| `src/components/ui/` | Shared Button, TextInput, Select, StatusBadge, Disclosure and InlineFeedback |
+| `src/styles/theme.css` | Single Tailwind `@theme` definition for semantic colors, type, geometry and effects |
+| `scripts/` | Thin import/evaluation entry points and integrity/relevance reporting |
+
+Business rules do not depend on React, HTTP or model SDKs. All component styling uses Tailwind utilities and shared semantic tokens. The domain response types are shared by the UI and evaluator. The browser receives selected results, not the normalized corpus.
+
+## Trade-offs and limitations
+
+- Identity precision is prioritized over aggressive merging. Reliable URL variants merge; email-only merging requires consistent identifiers and names. Names or employers alone never merge records. Consequently, separate records can share a displayed name. Warnings explain this; their evidence and relationships remain separate.
+- Import preserves source values and data-row/field locators, including missing values. Malformed CSV or invalid JSON currently fails the import explicitly instead of silently losing rows; per-record quarantine is future work.
+- 968 connection rows, 1,088 messages, 75 contacts and 456 profiles normalize to 603 network records and 1,035 member relationships. These are not a claim of 603 verified distinct people. There are 74 identities without a resolved profile URL and 23 future-dated profile retrievals. No freshness advantage is given to those records.
+- Connection snapshots and enrichment can disagree. Conflicts are retained. Current roles, availability, willingness and funding-company linkage are not guaranteed. The evaluation date is fixed at 2026-12-08; funding date precision is preserved.
+- Retrieval uses broad field matching, synonyms and plural variants, capped at 40 candidates. It is not a vector index; unusual phrasing, negation and unsupported modifiers can be missed in local mode. Its interpretation is labelled provisional. Semantic mode may improve assessment but is not a substitute for source review.
+- Suitability precedes relationship strength. A direct requester connection is shown first; other routes are ranked independently. Generic greetings are discounted, exact messages are deduplicated and one-sided volume is capped. The relationship score is an internal heuristic, never a confidence percentage or a promise of an introduction.
+- The direct route may have weak evidence while an alternative member has richer interaction evidence. Both are visible. Shared group membership is the assumed ability to approach another member; no extra member-to-member relationship is fabricated.
+- No live integrations, authentication, deployment, external people data, multi-hop graph or automated outreach. The optional introduction draft was intentionally left out. This is a local assessment application, not a production-ready public service.
+
+## Privacy and a real-data version
+
+The brief, source pack, normalized data, results and screenshots stay local. `.env*`, `data/`, `output/` and build artifacts are ignored. Do not publish the private review ZIP, and never put a real key in a repository or submission. No message sending is implemented. Message bodies are hidden behind a separate disclosure and excluded from model input; this is a presentation boundary, not an authorization system.
+
+A real product would require explicit per-member consent for each source and purpose, recipient access controls, separate permission for private-message processing and provider transfer, data minimization, encryption, access auditing and a clear retention period. Revocation and deletion must remove raw records, normalized facts, indexes, caches, exports and derived relationship features, and recompute shared identities without retaining a revoked member’s evidence. Private messages should be summarized or redacted where possible and disclosed only to authorized users. Retention and deletion should be enforceable, not just documented.
+
+Next priorities: independent review of the labelled relevance set, live-model evaluation with authorized credentials, clearer conflict resolution and record-link suggestions requiring human confirmation. Submission and screen recording remain Miguel’s responsibility. No push, publication or deployment has been performed.

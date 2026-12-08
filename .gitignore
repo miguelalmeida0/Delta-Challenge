@@ -1,0 +1,10 @@
+node_modules/
+.next/
+data/
+.env*
+!.env.example
+output/
+.playwright-mcp/
+test-results/
+*.tsbuildinfo
+.DS_Store
