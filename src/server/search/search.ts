@@ -22,7 +22,7 @@ export function createSearch(network: Network, model?: JsonModel, unavailableRea
       try {
         assessments = await assessWithModel(model, retrieved, criteria, request.query, request.referenceDate);
         execution = { mode: 'semantic', provider: model.name };
-      } catch (e) { execution = { mode: 'degraded', reason: e instanceof ModelError ? e.reason : 'invalid_output', message: LIMITED_MESSAGE }; }
+      } catch (e) { console.warn('Assessment unavailable:', e instanceof ModelError ? e.message : 'unclassified'); execution = { mode: 'degraded', reason: e instanceof ModelError ? e.reason : 'invalid_output', message: LIMITED_MESSAGE }; }
     }
     const candidates: CandidateResult[] = retrieved.map(r => {
       const assessment = assessments?.get(r.person.id) ?? r.signals;

@@ -5,7 +5,11 @@ import { getSearch } from '../src/server/search/load';
 import { loadEnvFile } from 'node:process';
 async function main() {
   try { loadEnvFile('.env.local'); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e; }
-  const search = await getSearch();
+  const search = process.env.AVA_EVALUATE_URL ? async (input: Parameters<Awaited<ReturnType<typeof getSearch>>>[0]) => {
+    const response = await fetch(`${process.env.AVA_EVALUATE_URL}/api/search`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+    if (!response.ok) throw new Error(`Evaluation endpoint returned ${response.status}`);
+    return response.json() as Promise<import('../src/domain/search').SearchResponse>;
+  } : await getSearch();
   const directory = process.argv[2] || 'output/evaluation';
   await mkdir(directory, { recursive: true });
   const outputs = [];

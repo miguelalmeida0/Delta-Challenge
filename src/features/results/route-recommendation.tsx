@@ -1,3 +1,5 @@
+import { Avatar } from '../../components/avatar';
+import { MEMBER_COLORS } from '../search/network-flow';
 import { MEMBERS } from '../../domain/network';
 import type { RouteRecommendation as Route } from '../../domain/search';
 import { StatusBadge } from '../../components/ui/status-badge';
@@ -5,10 +7,10 @@ export function RouteRecommendation({ routes, personName }: { routes: Route[]; p
   const primary = routes[0];
   if (!primary) return <p className="text-small text-muted">No introduction route established.</p>;
   const member = MEMBERS.find(m => m.id === primary.memberId)!;
-  return <aside className="rounded-control bg-subdued p-5" aria-label={`Introduction route for ${personName}`}>
+  return <aside className="route-panel" aria-label={`Introduction route for ${personName}`}>
     <p className="text-label font-semibold uppercase tracking-widest text-muted">{primary.direct ? 'Your direct connection' : 'Who to approach'}</p>
     <div className="my-4 flex items-center gap-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-small text-inverse" aria-hidden="true">{member.name.split(' ').map(s => s[0]).join('')}</span>
+      <Avatar name={member.id} bg={MEMBER_COLORS[MEMBERS.findIndex(m=>m.id===member.id)]} className="route-avatar"/><span className="route-bar" style={{background:MEMBER_COLORS[MEMBERS.findIndex(m=>m.id===member.id)],height:primary.strength==='context'?10:primary.strength==='reciprocal'?7:3}}/><span className="route-dot"/>
       <div><p className="font-semibold">{member.name}</p><p className="text-label text-secondary">{primary.direct ? 'Already in your network' : 'Member of your shared group'}</p></div>
     </div>
     <StatusBadge tone={primary.strength === 'limited' ? 'unknown' : 'neutral'}>{primary.strength === 'context' ? 'Recorded relationship context' : primary.strength === 'reciprocal' ? 'Reciprocal interactions' : 'Limited relationship evidence'}</StatusBadge>

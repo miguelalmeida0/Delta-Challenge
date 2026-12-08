@@ -1,6 +1,6 @@
 # Verification record — 8 December 2026
 
-This records observed execution, not planned checks. The fixed search reference date is 2026-12-08. All recorded six-query outputs use labelled limited search because no authorized provider credential was configured. No dataset was sent to a model provider.
+This records observed execution, not planned checks. The fixed search reference date is 2026-12-08. The original six-query snapshot used limited search. Miguel subsequently authorized and configured OpenAI; selected synthetic profile/contact evidence was sent for live semantic verification. Credentials were never printed or included in Git or the review package.
 
 ## Commands and outcomes
 
@@ -10,7 +10,7 @@ This records observed execution, not planned checks. The fixed search reference 
 | `npm run import` | Passed: 968 connection rows, 1,088 messages, 75 contacts, 456 enrichment profiles; 603 network records, 1,035 relationships, 74 unresolved profile URLs, 23 future retrieval dates. No exact duplicate messages in this supplied pack. |
 | `npm run evaluate` | Generated all six JSON files and combined results through the application's shared service. All six explicitly degraded. |
 | `npm run evaluate:review` | Passed integrity checks on 441 displayed evidence objects and 56 routes. All 15 manually reviewed positive-or-conditional leads were retrieved; this is a small reviewed subset, not corpus recall. |
-| `npm test` | **28 passed, 0 failed.** Includes identity ambiguity, CSV quoting, missing enrichment, message duplication, future dates, fixed date boundaries, one-sided interactions, model failure, citation validation, source-based vetoes, paraphrases, plural/synonym retrieval and exclusions. |
+| `npm test` | **30 passed, 0 failed.** Includes identity ambiguity, CSV quoting, missing enrichment, message duplication, future dates, fixed date boundaries, one-sided interactions, model failure, citation validation, source-based vetoes, paraphrases, plural/synonym retrieval and exclusions. |
 | `npm run typecheck` | Passed with exit code 0. |
 | `npm run build` | Passed. Next.js 16.5.1 compiled the app and API route; final build emitted no warnings. |
 | `PLAYWRIGHT_CHANNEL=chrome npm run test:browser` | **6 passed** against the development server after correcting a test selector. |
@@ -49,4 +49,22 @@ Strict top-three relevance among the keyword leads is 2/3, 0/3, 1/3, 0/3, 0/3 an
 
 ## Not verified or not implemented
 
-Live OpenAI inference, semantic quality or cost, provider account access and live timeout behaviour are unverified. Provider success/failure tests use explicit test doubles. No Firefox, WebKit, physical-device, screen-reader, multi-user authorization, public deployment or external reviewer sign-off is claimed. No optional introduction draft, outgoing message or external integration is implemented.
+Live OpenAI inference and provider account access were verified. Exhaustive semantic quality, total cost and live timeout behavior are not established. Provider success/failure tests use explicit test doubles. No Firefox, WebKit, physical-device, screen-reader, multi-user authorization, public deployment or external reviewer sign-off is claimed. No optional introduction draft, outgoing message or external integration is implemented.
+
+## Semantic and design checkpoint
+
+- `npm run evaluate -- output/evaluation/semantic`: all six queries returned semantic mode using the configured gpt-4.1-mini key. Missing or conflicting facts remain unknown; a successful model call does not imply a confirmed match.
+- `npm run evaluate:review -- output/evaluation/semantic`: provenance and reviewed-subset metrics generated from actual outputs. The precision target remains unclaimed; see the generated report.
+- `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 npm run test:browser -- tests/browser/search.spec.ts`: 6 passed after the dark-design integration.
+- `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 npm run test:browser -- tests/browser/design.spec.ts`: 2 passed. Geometry checked at 320, 360, 390, 500, 768, 900, 1024, 1150, 1440, 1700, 1920, 2200, 2560 and 3440 pixels; font loading, 44px member targets, hub clearance, keyboard toggles, route filtering, reduced motion and page errors checked. Six breakpoint screenshots saved.
+- Desktop and mobile production screenshots were visually inspected. This is Chromium evidence, not physical-device or screen-reader evidence.
+
+Live integration uncovered and fixed oversized-batch timeouts, rewritten quotation failures, missing citations/counts and an unsupported JSON-schema oneOf. The final adapter uses smaller bounded batches, source IDs, constrained counts and supported anyOf schemas. Failures still produce the explicit limited-search state rather than invented semantic success. No universal availability or 100% accuracy claim is made.
+
+Final production checks after compacting result details: `npm test` passed 30/30, `npm run typecheck` passed, and `npm run build` passed. `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 npm run test:browser -- tests/browser/search.spec.ts tests/browser/design.spec.ts` passed 8/8 in 6.2 seconds. Semantic and local browser runs now use separate report and trace directories after a concurrent-run trace cleanup collision; that tooling failure was not represented as a product pass.
+
+Credential handling check: `.env.local` is ignored and mode 0600. A scan compared the configured secret in memory against tracked files and `.next/static`; no occurrence was found. The secret was not printed. Provider errors now record HTTP status only, avoiding credential-bearing error text.
+
+Final live browser command: `AVA_TEST_SEMANTIC=true PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001 npm run test:browser -- tests/browser/semantic.spec.ts` passed **2/2 in 3.0 minutes**, exercising all six sample searches plus a fresh `designer` query against the final production build. All seven returned semantic mode; designer returned confirmed results. The six-request test took 2.8 minutes and the fresh designer test 13.2 seconds. Report: `output/verification/semantic-browser-results.json`. Outputs: `output/evaluation/semantic/results.json`, `query-1.json` through `query-6.json`, and `designer.json`. Desktop and mobile result screenshots were inspected.
+
+Final `npm run evaluate:review -- output/evaluation/semantic` passed 464 displayed evidence checks and 67 route checks. All 15 manually reviewed positive-or-conditional leads were retrieved. Semantic output can vary between calls (including conservative unknowns); neither this provenance check nor a seven-query pass establishes universal correctness or the 0.8 precision target.

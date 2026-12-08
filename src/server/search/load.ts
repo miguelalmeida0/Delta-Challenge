@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Network } from '../../domain/network';
 import { configuredModel } from '../ai/provider';
 import { createSearch } from './search';
+import { cacheSearch } from './cache';
 let cached: Promise<ReturnType<typeof createSearch>> | undefined;
 let cachedNetwork: Promise<Network> | undefined;
 async function readNetwork(): Promise<Network> {
@@ -15,6 +16,6 @@ export function loadNetwork(): Promise<Network> {
   return cachedNetwork;
 }
 export function getSearch() {
-  cached ??= loadNetwork().then(n => createSearch(n, configuredModel(), process.env.OPENAI_API_KEY ? 'not_enabled' : 'missing_credentials')).catch(e => { cached = undefined; throw e; });
+  cached ??= loadNetwork().then(n => cacheSearch(createSearch(n, configuredModel(), process.env.OPENAI_API_KEY ? 'not_enabled' : 'missing_credentials'))).catch(e => { cached = undefined; throw e; });
   return cached;
 }

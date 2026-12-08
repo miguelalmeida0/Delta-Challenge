@@ -40,7 +40,7 @@ async function main() {
     '| Request | Mode | Strict relevant / top 3 | Reviewed lead retrieval coverage | Confirmed |', '|---|---|---|---|---|',
     ...metrics.map(m => `| ${m.query} | ${m.mode} | ${m.strictRelevantAt3}/3 | ${m.reviewedLeadRetrievalCoverage === null ? 'N/A' : `${m.reviewedLeadRetrievalCoverage * 100}% of ${m.reviewedLeads} reviewed leads`} | ${m.confirmedReturned} |`), '',
     'The reviewed sets do not establish three fully relevant candidates per request. The 0.8 precision target is not claimed as achieved. Conditional candidates require human verification. Coverage measures only the small reviewed set, not the corpus.', '',
-    ...metrics.flatMap(m => [`## Request ${m.query}`, '', `Top keyword leads: ${m.top3.join(', ')}.`, '', m.note, '', `Full output: query-${m.query}.json.`, '']),
+    ...metrics.flatMap(m => [`## Request ${m.query}`, '', `Top returned candidates: ${m.top3.join(', ')}.`, '', m.note, '', `Full output: query-${m.query}.json.`, '']),
     `Integrity validation: ${evidenceChecks} displayed evidence objects matched normalized sources; ${routeChecks} routes had member-to-person evidence. These checks verify provenance, not semantic entailment.`, ''];
   await writeFile(`${directory}/results.md`, lines.join('\n'));
   console.log(JSON.stringify({ metrics, evidenceChecks, routeChecks }, null, 2));

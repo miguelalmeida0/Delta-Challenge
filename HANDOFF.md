@@ -4,13 +4,13 @@ The approved specification remains at commit `c2832fb`; implementation is on `te
 
 ## What to review
 
-The primary path works locally: requester selection → request or example → ranked keyword leads → criterion uncertainty/contradictions → recommended and alternative routes → source evidence. All six results exist in `output/evaluation/`. Responsive Tailwind components and theme tokens are in place. The optional semantic adapter is implemented, opt-in and not live-verified.
+The primary path works locally: requester selection → request or example → ranked semantic matches and partial leads → criterion uncertainty/contradictions → recommended and alternative routes → source evidence. All six local results exist in `output/evaluation/`; live semantic results are in `output/evaluation/semantic/`. Responsive Tailwind components and theme tokens are in place. The semantic adapter is enabled in Miguel’s local preview and all six examples have completed live inference.
 
-The important limitation is semantic capability: the recorded application run is deliberately degraded, with no confirmed matches. Do not present the saved output as an AI-assessed success or claim the precision target was reached. Delta can test local mode immediately, and semantic mode with its own authorized key using README instructions.
+Semantic inference is live; missing and conflicting source facts still prevent confirmed matches for some requests. Do not claim universal accuracy or that the precision target was reached. Delta can test local mode immediately, and semantic mode with its own authorized key using README instructions.
 
 ## Stable review copy
 
-`output/review/ava-review.zip` is a private local review package containing application code, lockfile, spec, README, verification record, raw/normalized synthetic data and the six outputs. It excludes credentials, Git metadata, dependencies, build artifacts and unrelated design-direction work. `output/review/manifest.json` identifies the implementation commit and file hashes.
+`output/review/semantic/ava-review.zip` is a private local review package containing application code, lockfile, spec, README, verification record, raw/normalized synthetic data and the six outputs. It excludes credentials, Git metadata, dependencies, build artifacts and unrelated design-direction work. `output/review/semantic/manifest.json` identifies the implementation commit and file hashes.
 
 Miguel can pass the local snapshot to Agent 03. Review in an isolated extracted directory; do not modify the implementation working tree. No email, push, upload, publication or deployment has been performed.
 
@@ -45,3 +45,9 @@ Send reproducible critical/high findings to Miguel with the query, requester, ex
 ## Key boundaries
 
 `src/server/search/search.ts` is the shared orchestration entry point; `retrieve.ts` and `rank.ts` own retrieval/order. Identity and route logic are independent. `src/domain/criterion-guards.ts` can veto model support but cannot promote keywords to semantic support. HTTP and CLI entry points remain thin. `src/styles/theme.css` is the sole theme definition; the six reusable primitives consume semantic utilities and centralized variants.
+
+## Updated design
+
+The latest snapshot integrates Miguel’s ava-handoff.zip layout with live data. Network selection filters displayed routes and recalculates reach. Fonts and synthetic portraits are local. Source evidence, uncertainty and direct/alternative routes remain accessible. The current preview is http://127.0.0.1:3001; local fallback is on port 3002. The initial review archive is preserved separately.
+
+Final validation: 30 unit tests, 8 local browser/design checks and 2 live semantic browser checks passed. The two live checks cover all six assessment requests plus designer. Production build and typecheck passed. See VERIFICATION.md and output/verification/semantic-browser-results.json for exact evidence. The credential is excluded; Delta must supply its own authorized key for live semantic mode.

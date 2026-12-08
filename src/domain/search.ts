@@ -21,5 +21,5 @@ type Execution =
 export interface SearchResponse {
   request: SearchRequest; criteria: Criterion[]; interpretation: string;
   execution: Execution; confirmed: CandidateResult[]; partial: CandidateResult[];
-  warnings: string[]; metadata: { generatedAt: string; durationMs: number; networkPeople: number; retrieved: number; assessed: number; retrievedIds: string[] };
+  warnings: string[]; metadata: { generatedAt: string; durationMs: number; networkPeople: number; retrieved: number; assessed: number; retrievedIds: string[]; cacheHit?: boolean };
 }

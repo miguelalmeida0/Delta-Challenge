@@ -3,11 +3,6 @@ import { loadNetwork } from '../server/search/load';
 export const dynamic = 'force-dynamic';
 export default async function Page() {
   const network = await loadNetwork().catch(() => null);
-  return <main className="mx-auto max-w-content px-5 sm:px-8">
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-subtle py-6">
-      <a href="/" aria-label="Ava home" className="font-display text-4xl tracking-tight text-accent focus-visible:outline-2 focus-visible:outline-focus">ava<span className="text-strong">.</span></a>
-      <div className="flex items-center gap-3"><div className="flex -space-x-2" aria-hidden="true">{['L', 'J', 'P', 'T'].map(n => <span key={n} className="flex size-8 items-center justify-center rounded-full border-2 border-canvas bg-subdued text-label font-semibold text-accent">{n}</span>)}</div><span className="text-small text-secondary">Your shared network</span></div>
-    </header>
-    <SearchWorkspace peopleCount={network?.diagnostics.networkPeople ?? null} />
-  </main>;
+  const memberships = network ? Object.values(network.relationships.reduce<Record<string,string[]>>((all,r) => { (all[r.personId] ??= []).push(r.memberId); return all; }, {})) : [];
+  return <main><header className="top"><a href="/" aria-label="Ava home" className="brand"><svg viewBox="0 0 34 34" aria-hidden="true">{['#FF6B4A','#6E7BFF','#3DDC97','#FFC83D'].map((c,i)=><path key={c} d={`M3 ${5+i*7} C13 ${5+i*7},15 17,24 17`} stroke={c} strokeWidth="3.2" fill="none" strokeLinecap="round"/>)}<circle cx="26" cy="17" r="6.5" fill="currentColor"/></svg>ava</a><span className="text-small text-muted">Your shared network</span></header><SearchWorkspace peopleCount={network?.diagnostics.networkPeople ?? null} memberships={memberships}/></main>;
 }

@@ -18,7 +18,7 @@ paths = {root / p for p in tracked if p}
 paths.update(p for p in (root / 'data/raw').rglob('*') if p.is_file())
 paths.add(root / 'data/network.json')
 for folder in ['output/evaluation', 'output/verification']:
-    paths.update(p for p in (root / folder).rglob('*') if p.is_file())
+    paths.update(p for p in (root / folder).rglob('*') if p.is_file() and 'schema-probe' not in p.parts)
 payload = {}
 for path in sorted(paths):
     relative = path.relative_to(root).as_posix()

@@ -32,7 +32,7 @@ test('model timeout and invalid JSON are visibly degraded', async () => {
 });
 test('invalid model evidence references and fabricated quotations are rejected', () => {
   const criteria = interpret('Python'); const candidates = retrieve(buildIndex(fixtureNetwork()), 'Python', criteria, REFERENCE_DATE);
-  for (const citation of [{ evidenceId: 'invented', quote: 'Python' }, { evidenceId: candidates[0].facts[0].id, quote: 'invented quotation' }]) {
+  for (const citation of [{ evidenceId: 'invented' }, { evidenceId: candidates[0].facts[0].id, quote: 'invented quotation' }]) {
     assert.throws(() => validateAssessments({ candidates: [{ personId: candidates[0].person.id, assessments: [{ criterionId: 'python', status: 'supported', citations: [citation], caveat: '' }] }] }, candidates, criteria), ModelError);
   }
 });
@@ -40,7 +40,7 @@ test('valid model adapter contract produces separate semantic results (simulated
   const model: JsonModel = { name: 'test-double', complete: async (_instruction, input) => {
     const data = input as { baseCriteria?: unknown; candidates?: { personId: string; facts: { evidenceId: string; text: string }[] }[] };
     if (data.baseCriteria) return { criteria: data.baseCriteria };
-    return { candidates: data.candidates!.map(c => ({ personId: c.personId, assessments: [{ criterionId: 'python', status: 'supported', citations: [{ evidenceId: c.facts.find(e => e.text === 'Python')!.evidenceId, quote: 'Python' }], caveat: '' }] })) };
+    return { candidates: data.candidates!.map(c => ({ personId: c.personId, assessments: [{ criterionId: 'python', status: 'supported', citations: [{ evidenceId: c.facts.find(e => e.text === 'Python')!.evidenceId }], caveat: '' }] })) };
   } };
   const r = await createSearch(fixtureNetwork(), model)({ ...request, query: 'Python' });
   assert.equal(r.execution.mode, 'semantic'); assert.equal(r.confirmed.length, 1);

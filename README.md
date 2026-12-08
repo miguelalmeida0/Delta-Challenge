@@ -2,7 +2,7 @@
 
 A local, evidence-led search tool for the four supplied synthetic networks. Enter a request, inspect candidate evidence and uncertainty, and compare the members who have a recorded connection.
 
-**Two execution modes are available.** Without a key, the app runs entirely locally and labels its results “Limited search — semantic assessment unavailable.” With an explicitly enabled OpenAI key, it interprets and assesses criteria using a bounded model adapter. The live provider path has not yet been verified; contract and failure tests use simulated responses. No confirmed matches are claimed by the local keyword fallback.
+**Two execution modes are available.** Without a key, the app runs entirely locally and labels its results “Limited search — semantic assessment unavailable.” With an explicitly enabled OpenAI key, it interprets and assesses criteria using a bounded model adapter. All six assessment queries have been exercised with live gpt-4.1-mini inference. Contract and failure tests additionally use simulated responses. See VERIFICATION.md for browser evidence and remaining limits. No confirmed matches are claimed by the local keyword fallback.
 
 ## Run locally
 
@@ -57,7 +57,7 @@ OPENAI_API_KEY=your-own-key
 OPENAI_MODEL=gpt-4.1-mini
 ```
 
-Restart the app. A successful response says criteria were interpreted and assessed, and separates confirmed from partial matches. Missing credentials, provider failure, a 25-second call timeout or invalid output produce the labelled fallback. There is one interpretation call and at most five assessment batches, with two batches in flight. Responses have a token cap; there are no automatic paid retries. “Retry search” is an explicit user action.
+Restart the app. A successful response says criteria were interpreted and assessed, and separates confirmed from partial matches. Missing credentials, provider failure, a 25-second call timeout or invalid output produce the labelled fallback. There is one interpretation call and at most fourteen assessment batches of three candidates, with four batches in flight. Strict JSON schemas constrain candidate, criterion and source IDs. Model output contains references, never generated quotations; the interface renders original source fields. Successful exact-query/requester/date responses are cached in memory for ten minutes (32 entries); failures are never cached. Responses have a token cap; there are no automatic paid retries. “Retry search” is an explicit user action.
 
 Set `AVA_ENABLE_AI=false` and restart to return to local mode. The CLI evaluator also reads `.env.local`; existing process environment variables take precedence. Evaluators can save the two modes separately:
 
@@ -79,7 +79,7 @@ npm run evaluate:review
 
 The evaluator and HTTP endpoint both use `createSearch` through `getSearch`. There is no separate evaluation search implementation or name-based answer selection. `evaluation/relevance.json` is a small manual relevance set used **only for measurement**, not retrieval or ranking. Its IDs refer to the supplied dataset, so those metrics are not meaningful for a different import.
 
-The recorded run is degraded. The reviewed sets establish fewer than three fully qualified people per query; the 0.8 precision@3 target is **not claimed as achieved**. All reviewed conditional leads were retrieved, but this is not corpus-wide recall. Strict keyword precision and retrieval coverage are reported separately for each query. Conditional leads include unrecorded willingness, future availability, conflicting employment and uncertain funding-company linkage.
+The original output/evaluation run is degraded; output/evaluation/semantic records the successful live runs. The reviewed sets establish fewer than three fully qualified people per query; the 0.8 precision@3 target is **not claimed as achieved**. All reviewed conditional leads were retrieved, but this is not corpus-wide recall. Strict keyword precision and retrieval coverage are reported separately for each query. Conditional leads include unrecorded willingness, future availability, conflicting employment and uncertain funding-company linkage.
 
 ## Checks
 
@@ -110,7 +110,7 @@ An installed Google Chrome can also be used: `PLAYWRIGHT_CHANNEL=chrome npm run 
 | `src/styles/theme.css` | Single Tailwind `@theme` definition for semantic colors, type, geometry and effects |
 | `scripts/` | Thin import/evaluation entry points and integrity/relevance reporting |
 
-Business rules do not depend on React, HTTP or model SDKs. All component styling uses Tailwind utilities and shared semantic tokens. The domain response types are shared by the UI and evaluator. The browser receives selected results, not the normalized corpus.
+Business rules do not depend on React, HTTP or model SDKs. The supplied dark Gabarito design is integrated through shared theme tokens, Tailwind utilities and src/styles/handoff.css. The domain response types are shared by the UI and evaluator. The browser receives selected results, not the normalized corpus.
 
 ## Trade-offs and limitations
 
@@ -129,4 +129,18 @@ The brief, source pack, normalized data, results and screenshots stay local. `.e
 
 A real product would require explicit per-member consent for each source and purpose, recipient access controls, separate permission for private-message processing and provider transfer, data minimization, encryption, access auditing and a clear retention period. Revocation and deletion must remove raw records, normalized facts, indexes, caches, exports and derived relationship features, and recompute shared identities without retaining a revoked member’s evidence. Private messages should be summarized or redacted where possible and disclosed only to authorized users. Retention and deletion should be enforceable, not just documented.
 
-Next priorities: independent review of the labelled relevance set, live-model evaluation with authorized credentials, clearer conflict resolution and record-link suggestions requiring human confirmation. Submission and screen recording remain Miguel’s responsibility. No push, publication or deployment has been performed.
+Next priorities: independent review of the labelled relevance set, broader semantic-quality evaluation, clearer conflict resolution and record-link suggestions requiring human confirmation. Submission and screen recording remain Miguel’s responsibility. No push, publication or deployment has been performed.
+
+## Design handoff integration
+
+The supplied Ava handoff contributes the dark ink/paper palette, local Gabarito fonts, four member colours, seeded synthetic portraits, responsive flow diagram, line-based result groups and reduced-motion behavior. No portraits are scraped. Member selection recomputes reach from the actual relationship union and filters routes among returned candidates; this is a display filter, not an access-control boundary or a new retrieval pass.
+
+The prototype hardcodes 528 people. This implementation displays 603 normalized network records, including conservative unresolved identities; counts are not independently verified unique humans. The prototype's fixed relationship claims are replaced by actual evidence. Invite and sending controls are omitted because neither functionality is in the approved implementation. Criteria, limitations and original evidence remain available in each result's disclosure. The prototype's 66 tests are not claimed as application verification; the integrated app has its own browser checks against real data.
+
+Live UI verification (requires configured key and an AI-enabled server):
+
+```bash
+AVA_TEST_SEMANTIC=true PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001 npm run test:browser -- tests/browser/semantic.spec.ts
+```
+
+This records the six actual HTTP outputs in output/evaluation/semantic and tests a seventh, fresh designer query. Local regression and design checks should target a server started with AVA_ENABLE_AI=false.

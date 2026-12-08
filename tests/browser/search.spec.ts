@@ -9,7 +9,6 @@ test('desktop keyboard search and evidence disclosure', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.screenshot({ path: 'output/verification/desktop-initial.png', fullPage: true, caret: 'initial' });
   await page.keyboard.press('Tab'); await expect(page.getByRole('link', { name: 'Ava home' })).toBeFocused();
-  await page.keyboard.press('Tab'); await expect(page.getByLabel('Searching as')).toBeFocused();
   await page.keyboard.press('Tab'); await expect(page.getByLabel('Who are you looking for?')).toBeFocused();
   await page.keyboard.insertText(EXAMPLES[0].query);
   await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name: 'Search the network' })).toBeFocused();
@@ -17,7 +16,7 @@ test('desktop keyboard search and evidence disclosure', async ({ page }) => {
   await expect(page.getByText('Limited search — semantic assessment unavailable.', { exact: true })).toBeVisible();
   await expect(page.getByRole('article').first()).toContainText('Katrin Vogelsang');
   const summary = page.locator('summary').first();
-  for (let i = 0; i < 12 && !(await summary.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 20 && !(await summary.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab');
   await expect(summary).toBeFocused(); await page.keyboard.press('Enter');
   await expect(page.getByRole('article').first().getByText(/enrichment\/public_profiles.jsonl · record/).first()).toBeVisible();
   await page.screenshot({ path: 'output/verification/desktop-evidence.png', fullPage: true });
