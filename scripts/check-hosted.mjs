@@ -1,0 +1,16 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const base=process.env.AVA_HOSTED_URL||'https://ava-delta-network.vercel.app';
+const password=readFileSync('output/deployment/access.txt','utf8').match(/^Password: (.+)$/m)[1];
+const headers={Authorization:`Basic ${Buffer.from(`delta:${password}`).toString('base64')}`,'Content-Type':'application/json'};
+const unauth=await fetch(base,{redirect:'manual'});assert.equal(unauth.status,401);assert.match(unauth.headers.get('www-authenticate')||'',/Ava Delta/);
+const home=await fetch(base,{headers});assert.equal(home.status,200);assert.match(await home.text(),/603/);
+const denied=await fetch(`${base}/api/search`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(denied.status,401);
+const data={query:'Angel investors in Berlin who have backed B2B SaaS at pre-seed.',requesterId:'jonas',referenceDate:'2026-12-08'};
+const first=fetch(`${base}/api/search`,{method:'POST',headers,body:JSON.stringify(data)});
+await new Promise(r=>setTimeout(r,1500));
+const blocked=await fetch(`${base}/api/search`,{method:'POST',headers,body:JSON.stringify({...data,query:'designer'})});assert.equal(blocked.status,429);assert.match((await blocked.json()).error,/busy/);
+const response=await first;const result=await response.json();assert.equal(response.status,200);assert.equal(result.execution.mode,'semantic');assert.ok(result.confirmed.length>0);
+mkdirSync('output/verification/hosted',{recursive:true});writeFileSync('output/verification/hosted/jonas-angels.json',JSON.stringify(result,null,2));
+writeFileSync('output/verification/hosted/checks.json',JSON.stringify({time:new Date().toISOString(),base,unauthorizedPage:unauth.status,unauthorizedApi:denied.status,authenticatedPage:home.status,concurrentSearch:blocked.status,search:response.status,mode:result.execution.mode,confirmed:result.confirmed.length},null,2));
+console.log('PASS: hosted password gate, data loading, unauthorized API rejection, concurrent-search limit, and live Jonas semantic search.');

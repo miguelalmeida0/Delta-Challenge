@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSearch } from '../src/server/search/search';
 import { buildIndex, retrieve } from '../src/server/search/retrieve';
 import { interpret } from '../src/server/search/interpret';
-import { validateAssessments } from '../src/server/ai/assessment';
+import { batchOutputSchema, validateAssessments } from '../src/server/ai/assessment';
 import { ModelError, type JsonModel } from '../src/server/ai/provider';
 import { REFERENCE_DATE } from '../src/domain/network';
 import { normalize } from '../src/server/ingestion/normalize';
@@ -40,7 +40,7 @@ test('valid model adapter contract produces separate semantic results (simulated
   const model: JsonModel = { name: 'test-double', complete: async (_instruction, input) => {
     const data = input as { baseCriteria?: unknown; candidates?: { personId: string; facts: { evidenceId: string; text: string }[] }[] };
     if (data.baseCriteria) return { criteria: data.baseCriteria };
-    return { candidates: data.candidates!.map(c => ({ personId: c.personId, assessments: [{ criterionId: 'python', status: 'supported', citations: [{ evidenceId: c.facts.find(e => e.text === 'Python')!.evidenceId }], caveat: '' }] })) };
+    return { candidates: Object.fromEntries(data.candidates!.map(c => [c.personId, {assessments: {python: {status: 'supported', citations: [{ evidenceId: c.facts.find(e => e.text === 'Python')!.evidenceId }], caveat: '' }}}])) };
   } };
   const r = await createSearch(fixtureNetwork(), model)({ ...request, query: 'Python' });
   assert.equal(r.execution.mode, 'semantic'); assert.equal(r.confirmed.length, 1);
@@ -59,4 +59,15 @@ test('explicit exclusions cannot be treated as supported matches', async () => {
   const r = await createSearch(fixtureNetwork())({ ...request, query: 'Python engineer without Postgres' });
   assert.ok(r.criteria.some(c => c.id === 'exclude-postgres'));
   assert.ok(r.partial.every(c => c.assessments.some(a => a.criterionId === 'exclude-postgres' && a.status === 'contradicted')));
+});
+
+test('provider schema prevents cross-person citations and missing candidate keys',()=>{
+ const criteria=interpret('Python');const first=retrieve(buildIndex(fixtureNetwork()),'Python',criteria,REFERENCE_DATE)[0];
+ const second={...first,person:{...first.person,id:'second'},facts:[{...first.facts[0],id:'second-only',personId:'second'}]};
+ const decision=(id:string)=>({status:'supported',citations:[{evidenceId:id}],caveat:''});
+ const schema=batchOutputSchema([first,second],criteria);
+ const valid={candidates:{[first.person.id]:{assessments:{python:decision(first.facts[0].id)}},second:{assessments:{python:decision('second-only')}}}};
+ assert.equal(schema.safeParse(valid).success,true);
+ valid.candidates[first.person.id].assessments.python.citations[0].evidenceId='second-only';assert.equal(schema.safeParse(valid).success,false);
+ assert.equal(schema.safeParse({candidates:{second:valid.candidates.second}}).success,false);
 });

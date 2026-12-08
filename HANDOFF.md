@@ -10,9 +10,9 @@ Semantic inference is live; missing and conflicting source facts still prevent c
 
 ## Stable review copy
 
-`output/review/semantic/ava-review.zip` is a private local review package containing application code, lockfile, spec, README, verification record, raw/normalized synthetic data and the six outputs. It excludes credentials, Git metadata, dependencies, build artifacts and unrelated design-direction work. `output/review/semantic/manifest.json` identifies the implementation commit and file hashes.
+`output/review/final/ava-review.zip` is a private local review package containing application code, lockfile, spec, README, verification record, raw/normalized synthetic data and the six outputs. It excludes credentials, Git metadata, dependencies, build artifacts and unrelated design-direction work. `output/review/final/manifest.json` identifies the implementation commit and file hashes.
 
-Miguel can pass the local snapshot to Agent 03. Review in an isolated extracted directory; do not modify the implementation working tree. No email, push, upload, publication or deployment has been performed.
+Miguel can pass the local snapshot to Agent 03. Review in an isolated extracted directory; do not modify the implementation working tree. The protected deployment is live; final source is committed on the GitHub test branch. No email or outreach was performed.
 
 ```bash
 npm ci
@@ -50,4 +50,10 @@ Send reproducible critical/high findings to Miguel with the query, requester, ex
 
 The latest snapshot integrates Miguel’s ava-handoff.zip layout with live data. Network selection filters displayed routes and recalculates reach. Fonts and synthetic portraits are local. Source evidence, uncertainty and direct/alternative routes remain accessible. The current preview is http://127.0.0.1:3001; local fallback is on port 3002. The initial review archive is preserved separately.
 
-Final validation: 30 unit tests, 8 local browser/design checks and 2 live semantic browser checks passed. The two live checks cover all six assessment requests plus designer. Production build and typecheck passed. See VERIFICATION.md and output/verification/semantic-browser-results.json for exact evidence. The credential is excluded; Delta must supply its own authorized key for live semantic mode.
+Final validation: 34 unit tests, 10 local browser/design checks and 2 local live semantic browser checks passed. The two live checks cover all six assessment requests plus designer. Production build and typecheck passed. See VERIFICATION.md and output/verification/semantic-browser-results.json for exact evidence. The credential is excluded; the hosted demo uses the authorized server key, while local semantic mode requires a reviewer-owned key.
+
+## Authorized hosted release
+
+Miguel subsequently requested deployment with strict limits. The hosted demo is https://ava-delta-network.vercel.app and uses the `delta` username plus a password kept in `output/deployment/access.txt` locally. That file is intentionally excluded from Git and review archives. Share credentials privately with Delta. The OpenAI key remains a sensitive server environment variable.
+
+The app has 20/day and 50-total admission caps, a $10 lifetime conservative AI reservation cap, one concurrent search, and a seven-day expiry. The budget can be reached before the count caps. No counter is reset by a function restart. Provider/DB failure cannot bypass the limits. This is a shared-password assessment demo, not general multi-user authorization.

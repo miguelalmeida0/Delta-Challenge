@@ -1,3 +1,4 @@
+import { DemoLimitError } from '../demo/limits';
 import type { Network } from '../../domain/network';
 import type { CandidateResult, CriterionAssessment, SearchRequest, SearchResponse } from '../../domain/search';
 import { interpret } from './interpret';
@@ -15,14 +16,14 @@ export function createSearch(network: Network, model?: JsonModel, unavailableRea
     let assessments: Map<string, CriterionAssessment[]> | undefined;
     if (model) {
       try { criteria = await interpretWithModel(model, request.query, criteria); }
-      catch (e) { execution = { mode: 'degraded', reason: e instanceof ModelError ? e.reason : 'invalid_output', message: LIMITED_MESSAGE }; }
+      catch (e) { if(e instanceof DemoLimitError)throw e; console.warn('Interpretation unavailable:', e instanceof ModelError ? e.message : 'unclassified'); execution = { mode: 'degraded', reason: e instanceof ModelError ? e.reason : 'invalid_output', message: LIMITED_MESSAGE }; }
     }
     const retrieved = retrieve(index, request.query, criteria, request.referenceDate);
     if (model && execution.mode === 'degraded' && (execution.reason === 'missing_credentials' || execution.reason === 'not_enabled')) {
       try {
         assessments = await assessWithModel(model, retrieved, criteria, request.query, request.referenceDate);
         execution = { mode: 'semantic', provider: model.name };
-      } catch (e) { console.warn('Assessment unavailable:', e instanceof ModelError ? e.message : 'unclassified'); execution = { mode: 'degraded', reason: e instanceof ModelError ? e.reason : 'invalid_output', message: LIMITED_MESSAGE }; }
+      } catch (e) { if(e instanceof DemoLimitError)throw e; console.warn('Assessment unavailable:', e instanceof ModelError ? e.message : 'unclassified'); execution = { mode: 'degraded', reason: e instanceof ModelError ? e.reason : 'invalid_output', message: LIMITED_MESSAGE }; }
     }
     const candidates: CandidateResult[] = retrieved.map(r => {
       const assessment = assessments?.get(r.person.id) ?? r.signals;

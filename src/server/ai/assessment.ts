@@ -59,18 +59,35 @@ export function validateAssessments(raw: unknown, candidates: Retrieved[], crite
   }
   return result;
 }
+// Fixed person/criterion keys prevent omissions, duplicate IDs and cross-person citations.
+export function batchOutputSchema(batch: Retrieved[], criteria: Criterion[]) {
+  return z.object({candidates:z.object(Object.fromEntries(batch.map(person=>{
+    const citations=z.array(z.object({evidenceId:reference(person.facts.map(e=>e.id))}).strict()).max(4);
+    const fields={caveat:z.string().max(350)};
+    const decision=z.union([
+      z.object({...fields,status:z.literal('unknown'),citations}).strict(),
+      z.object({...fields,status:z.literal('supported'),citations:citations.min(1)}).strict(),
+      z.object({...fields,status:z.literal('contradicted'),citations:citations.min(1)}).strict(),
+    ]);
+    return [person.person.id,z.object({assessments:z.object(Object.fromEntries(criteria.map(c=>[c.id,decision]))).strict()}).strict()];
+  }))).strict()}).strict();
+}
+function normalizeBatchOutput(raw: unknown) {
+  if(!raw || typeof raw!=='object' || !('candidates' in raw) || !raw.candidates || typeof raw.candidates!=='object' || Array.isArray(raw.candidates)) return raw;
+  return {candidates:Object.entries(raw.candidates).map(([personId,person])=>({personId,assessments:Object.entries((person as {assessments:Record<string,object>}).assessments).map(([criterionId,assessment])=>({criterionId,...assessment}))}))};
+}
 export async function assessWithModel(model: JsonModel, candidates: Retrieved[], criteria: Criterion[], query: string, date: string) {
   const batches = Array.from({ length: Math.ceil(candidates.length / 3) }, (_, i) => candidates.slice(i * 3, i * 3 + 3));
   const result = new Map<string, CriterionAssessment[]>();
   // Four requests in flight, at most fourteen small batches. Bound output latency per call.
   for (let i = 0; i < batches.length; i += 4) {
     const outputs = await Promise.all(batches.slice(i, i + 4).map(async batch => {
-      const raw = await model.complete('Assess every criterion for every person. JSON: {candidates:[{personId,assessments:[{criterionId,status:"supported"|"unknown"|"contradicted",citations:[{evidenceId}],caveat}]}]}. Be concise: at most two citations per criterion and caveats under 12 words. Cite source field IDs only; the application renders verbatim excerpts, so do not generate quotations. Use empty citations and empty caveat for unknown when there is no evidence. Check whole conjunctions, employment conflicts, funding company, actual investment vs interest, dates and availability. 3 to 40 is not zero to 20+. Tax advice is not fundraising. Do not interpret profile retrieval as funding date. Ex-employees are not current. Do not treat absence as contradiction. Supported and contradicted require citations; absence is unknown.', {
+      const raw = await model.complete('Assess every criterion for every person. Use the exact schema keys: candidates is an object keyed by person ID; each assessments object is keyed by criterion ID. Each decision contains status, citations:[{evidenceId}], and caveat. Be concise: at most two citations per criterion and caveats under 12 words. Cite source field IDs only; the application renders verbatim excerpts, so do not generate quotations. Use empty citations and empty caveat for unknown when there is no evidence. Check whole conjunctions, employment conflicts, funding company, actual investment vs interest, dates and availability. 3 to 40 is not zero to 20+. Tax advice is not fundraising. Do not interpret profile retrieval as funding date. Ex-employees are not current. Do not treat absence as contradiction. Supported and contradicted require citations; absence is unknown.', {
         query, referenceDate: date, criteria,
         candidates: batch.map(c => ({ personId: c.person.id, warnings: c.person.warnings,
           facts: c.facts.map(e => ({ evidenceId: e.id, field: e.field, text: e.text, sourceDate: e.date })) })),
-      }, z.toJSONSchema(assessmentSchema(batch.map(c => c.person.id), criteria.map(c => c.id), batch.flatMap(c => c.facts.map(e => e.id)))));
-      return validateAssessments(raw, batch, criteria, date);
+      }, z.toJSONSchema(batchOutputSchema(batch, criteria)));
+      return validateAssessments(normalizeBatchOutput(raw), batch, criteria, date);
     }));
     outputs.forEach(output => output.forEach((value, key) => result.set(key, value)));
   }

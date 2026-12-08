@@ -11,13 +11,14 @@ import { Button } from '../../components/ui/button';
 export function SearchWorkspace({ peopleCount, memberships }: { peopleCount: number | null; memberships: string[][] }) {
   const [query, setQuery] = useState(''); const [requester, setRequester] = useState<MemberId>('lerato');
   const { result, loading, error, search, clear } = useSearch();
+  const [focusedMember,setFocusedMember]=useState<string|null>(null);
   const [active,setActive]=useState<string[]>(MEMBERS.map(m=>m.id));
   const reach=memberships.filter(ids=>ids.some(id=>active.includes(id))).length;
   const filtered=result ? {...result,confirmed:result.confirmed.map(c=>({...c,routes:c.routes.filter(r=>active.includes(r.memberId))})).filter(c=>c.routes.length),partial:result.partial.map(c=>({...c,routes:c.routes.filter(r=>active.includes(r.memberId))})).filter(c=>c.routes.length)} : null;
   return <>
     <section className="hero"><div><h1>{MEMBERS.map((m,i)=><span key={m.id}>{i===3?' and ':i>0?', ':''}<i style={{color:MEMBER_COLORS[i],opacity:active.includes(m.id)?1:.28}}>{m.name.split(' ')[0]}</i></span>)} know <span className="n">{reach}</span> people.</h1><p className="lede">Ask for anyone. Ava searches your shared networks and shows the evidence behind each match, and who could introduce you.</p>
-    <SearchForm query={query} requester={requester} loading={loading} onQuery={setQuery} onRequester={id => { setRequester(id); clear(); }} onSubmit={() => search(query, requester)} /></div>
-    <NetworkFlow active={active} reach={reach} memberships={memberships} onToggle={id=>setActive(a=>a.includes(id)?a.filter(x=>x!==id):[...a,id])} loading={loading}/></section>
+    <SearchForm query={query} requester={requester} loading={loading} onQuery={setQuery} onRequester={id => { setRequester(id); setFocusedMember(id); clear(); }} onSubmit={() => search(query, requester)} /></div>
+    <NetworkFlow focusedMember={focusedMember} active={active} reach={reach} memberships={memberships} onToggle={id=>setActive(a=>a.includes(id)?a.filter(x=>x!==id):[...a,id])} loading={loading}/></section>
     <p className="hint" aria-live="polite">{active.length===4?'Tap a person to leave their network out':`${reach} people in selected networks. Tap again to bring a network back.`}</p><div className="workspace-body">
     <ExampleQueries onSelect={value => { setQuery(value); void search(value, requester); }} />
     <div aria-live="polite" aria-atomic="true" className="sr-only">{loading ? 'Searching your network.' : result ? `${result.confirmed.length} confirmed matches and ${result.partial.length} other results.` : ''}</div>

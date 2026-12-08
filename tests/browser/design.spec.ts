@@ -19,3 +19,11 @@ test('member selection filters routes and recovers when restored',async({page})=
  for(const button of await page.locator('.mem').all())await button.click();await expect(page.getByRole('article')).toHaveCount(0);await expect(page.locator('.hub .n')).toHaveText('0');
  for(const button of await page.locator('.mem').all())await button.click();await expect(page.getByRole('article')).toHaveCount(count);
 });
+
+test('requester focuses its strand after the initial four-network view',async({page})=>{await page.goto('/');await expect(page.locator('.network-strand:visible')).toHaveCount(4);await page.getByLabel('Searching as').selectOption('jonas');await expect(page.locator('.network-strand:visible')).toHaveCount(1);await expect(page.locator('.network-strand:visible')).toHaveAttribute('stroke','#6E7BFF');await page.getByLabel('Searching as').selectOption('tom');await expect(page.locator('.network-strand:visible')).toHaveCount(1);await expect(page.locator('.network-strand:visible')).toHaveAttribute('stroke','#FFC83D');});
+test('search text supports visible native selection and replacement',async({page})=>{
+ await page.goto('/');const input=page.getByLabel('Who are you looking for?');await input.fill('Senior designer in Berlin');await input.focus();await input.press('Home');await input.press('Shift+ArrowRight');await input.press('Shift+ArrowRight');
+ expect(await input.evaluate((e:HTMLInputElement)=>e.selectionEnd!-e.selectionStart!)).toBe(2);
+ const colors=await input.evaluate(e=>{const s=getComputedStyle(e,'::selection');return {background:s.backgroundColor,color:s.color};});expect(colors.background).toBe('rgb(244, 240, 232)');expect(colors.color).toBe('rgb(17, 16, 20)');
+ await page.keyboard.type('Ju');await expect(input).toHaveValue('Junior designer in Berlin');await input.press('ControlOrMeta+A');expect(await input.evaluate((e:HTMLInputElement)=>e.selectionEnd!-e.selectionStart!)).toBe('Junior designer in Berlin'.length);
+});

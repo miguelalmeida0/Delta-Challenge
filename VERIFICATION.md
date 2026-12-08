@@ -49,7 +49,7 @@ Strict top-three relevance among the keyword leads is 2/3, 0/3, 1/3, 0/3, 0/3 an
 
 ## Not verified or not implemented
 
-Live OpenAI inference and provider account access were verified. Exhaustive semantic quality, total cost and live timeout behavior are not established. Provider success/failure tests use explicit test doubles. No Firefox, WebKit, physical-device, screen-reader, multi-user authorization, public deployment or external reviewer sign-off is claimed. No optional introduction draft, outgoing message or external integration is implemented.
+Live OpenAI inference and provider account access were verified. Exhaustive semantic quality, total cost and live timeout behavior are not established. Provider success/failure tests use explicit test doubles. No Firefox, WebKit, physical-device, screen-reader, general multi-user authorization or external reviewer sign-off is claimed. No optional introduction draft, outgoing message or external integration is implemented.
 
 ## Semantic and design checkpoint
 
@@ -68,3 +68,29 @@ Credential handling check: `.env.local` is ignored and mode 0600. A scan compare
 Final live browser command: `AVA_TEST_SEMANTIC=true PLAYWRIGHT_BASE_URL=http://127.0.0.1:3001 npm run test:browser -- tests/browser/semantic.spec.ts` passed **2/2 in 3.0 minutes**, exercising all six sample searches plus a fresh `designer` query against the final production build. All seven returned semantic mode; designer returned confirmed results. The six-request test took 2.8 minutes and the fresh designer test 13.2 seconds. Report: `output/verification/semantic-browser-results.json`. Outputs: `output/evaluation/semantic/results.json`, `query-1.json` through `query-6.json`, and `designer.json`. Desktop and mobile result screenshots were inspected.
 
 Final `npm run evaluate:review -- output/evaluation/semantic` passed 464 displayed evidence checks and 67 route checks. All 15 manually reviewed positive-or-conditional leads were retrieved. Semantic output can vary between calls (including conservative unknowns); neither this provenance check nor a seven-query pass establishes universal correctness or the 0.8 precision target.
+
+## Hosted deployment and critical follow-up
+
+Miguel authorized deployment with strict limits and subsequently approved a $10 total AI budget. The hosted app is https://ava-delta-network.vercel.app. It adds shared-password authentication, atomic persistent Neon quotas, per-attempt budget reservation and idempotent settlement against bounded provider token-usage receipts. These are app-scoped controls, not an OpenAI account-wide billing limit.
+
+The reported stale in-app view was refreshed and the Jonas/Berlin-angels query visibly completed in semantic mode. The hosted designer test separately reproduced `invalid_output: evidence_reference`: the model cited another candidate's field. The model output schema now uses fixed person and criterion keys with per-person citation enums, making that cross-reference unrepresentable in valid provider output. A focused regression rejects cross-person citations and missing candidate keys; the updated simulated success test also uses the keyed shape.
+
+- `npm test`: 34 passed after auth, reservation, receipt and source-ownership regressions.
+- `npm run typecheck` and `npm run build`: passed after the protected-deployment implementation.
+- `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 npm run test:browser -- tests/browser/design.spec.ts`: 3 passed, including default four strands and switching to the requester’s single strand.
+- `node scripts/check-hosted.mjs`: passed hosted unauthenticated page/API 401 rejection, authenticated page 200, persistent concurrent-search 429, and actual Jonas semantic search.
+- `AVA_TEST_HOSTED=true npm run test:browser -- tests/browser/hosted.spec.ts`: passed in 17.8 seconds after the source-ownership fix. A real authenticated browser searched designer, received semantic confirmed results, checked requester strands and mobile overflow, and captured desktop/mobile screenshots. Screenshots were inspected.
+
+The first hosted browser failure is documented above, not counted as a pass. Credential-bearing trace capture is disabled for hosted tests. Failed/aborted verification runs and earlier immutable review packages are historical, not the current release. Verification requests consume the same persistent quotas as reviewers; counters are not reset to conceal test usage. Database idle-timeout customization was rejected by the account; the application fails closed if its quota service is unavailable.
+
+## Final 15:55 handoff checks
+
+- Native input selection now uses a contrasting paper background and ink foreground, a visible caret and focus outline. Keyboard range selection, replacement and select-all pass.
+- `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002 npm run test:browser -- tests/browser/design.spec.ts tests/browser/search.spec.ts`: **10/10 passed in 6.6 seconds** on the final local production build.
+- `npx tsx scripts/evaluate-hosted.ts`: **all six hosted examples returned semantic mode** with the protected production API and persistent limits.
+- `npm run evaluate:review -- output/evaluation/hosted`: **506 evidence checks and 71 route checks passed**, and all 15 reviewed positive-or-conditional leads were retrieved. This does not establish the strict precision target.
+- Latest `npm test`, `npm run typecheck`, and `npm run build` passed: **34 unit tests**.
+
+The final private review archive is `output/review/final/ava-review.zip`; its manifest pins the final Git commit. Hosted access details are intentionally excluded from Git and archives.
+
+Final deployment `dpl_Bw5dzA3Am6b4EEQnzmigfmQpGEEa` reached READY with the production alias. `AVA_TEST_HOSTED=true npm run test:browser -- tests/browser/hosted-selection.spec.ts` passed 1/1 in 3.6 seconds against that alias, verifying visible native selection, replacement and requester strand focus. Local 10-test report is preserved as `output/verification/final-local-browser-results.json`.
